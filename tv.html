@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -106,7 +106,7 @@
             text-transform: uppercase;
            }
 
-           /* Animação de flsh quando chama */
+           /* Animação de flash quando chama */
            @keyframes flash {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.3; }
@@ -116,7 +116,7 @@
     <title>Mídia Indoor - TV</title>
 </head>
 <body>
-    <!-- Estrutura da tela da TV criada para exibir o local e o nome do paciente chamado --->
+    <!-- Estrutura da tela da TV criada para exibir o local e o nome do paciente chamado -->
 
     <div class="tv-container">
         <div class="left-panel">
@@ -142,39 +142,57 @@
         </div>
     </div>
     <script>
-        let ultomold = null;
-        // Função criada para buscar a chamada atual e o histórico da TV em tempo real.
-        function atualizar(){
-            fetch("/tv/chamada")
-            .then(r => r.json())
-            .then(data => {
+        let ultimoId = null;
+        let atualizando = false;
+
+        // Busca a chamada atual e o histórico sem tentar interpretar respostas 404 como JSON.
+        async function atualizar() {
+            if (atualizando) return;
+            atualizando = true;
+
+            try {
+                const response = await fetch("/tv/chamada", {
+                    headers: { "Accept": "application/json" },
+                    cache: "no-store"
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Endpoint /tv/chamada respondeu HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
                 const chamada = data.chamada;
-                const historico = data.historico || [];
+                const historico = Array.isArray(data.historico) ? data.historico : [];
+
                 if (chamada) {
-                    document.getElementById("local-tipo").innerText = chamada.localTipo || "GUINCHÊ";
+                    document.getElementById("local-tipo").innerText = chamada.localTipo || "GUICHÊ";
                     document.getElementById("local-numero").innerText = chamada.localNumero || "--";
-                    document.getElementById("pacient-name").innerText = chamada.paciente || "AGUARDANDO...";
-                    // Flash visual quando há chamada nova
+                    document.getElementById("patient-name").innerText = chamada.paciente || "AGUARDANDO...";
+
                     if (chamada.id !== ultimoId) {
                         ultimoId = chamada.id;
                         const patientBox = document.querySelector(".patient-box");
                         patientBox.classList.remove("flash");
-                        void patientBox.offsetWidth; // reflow
+                        void patientBox.offsetWidth;
                         patientBox.classList.add("flash");
                     }
                 }
-                //Histórico
+
                 const list = document.getElementById("history-list");
                 list.innerHTML = "";
-                historico.slice(0, 4).forEach(h => {
+                historico.slice(0, 4).forEach(item => {
                     const li = document.createElement("li");
-                    const tipo = h.localTipo ? h.localTipo.substring(0,4) : "GUIC";
-                    li.innerText = `${tipo}. ${h.localNumero} - ${h.paciente}`;
+                    const tipo = item.localTipo ? item.localTipo.substring(0, 4) : "GUIC";
+                    li.innerText = `${tipo}. ${item.localNumero ?? "--"} - ${item.paciente || "Paciente"}`;
                     list.appendChild(li);
                 });
-            })
-            .catch(err => console.log("Erro ao buscar chamada:", err));
+            } catch (err) {
+                console.error("Erro ao buscar chamada:", err);
+            } finally {
+                atualizando = false;
+            }
         }
+
         // Polling a cada 2 segundos
         atualizar();
         setInterval(atualizar, 2000);
