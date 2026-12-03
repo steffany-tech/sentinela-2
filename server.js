@@ -36,6 +36,7 @@ function readDB() {
   db.entradas = Array.isArray(db.entradas) ? db.entradas : [];
   db.pacientes = Array.isArray(db.pacientes) ? db.pacientes : [];
   db.triagens = Array.isArray(db.triagens) ? db.triagens : [];
+  db.consultas = Array.isArray(db.consultas) ? db.consultas : [];
   return db;
 }
 
@@ -144,6 +145,23 @@ app.post("/triagem", (req, res) => {
 app.get("/triagens", (req, res) => {
   const db = readDB();
   res.json(db.triagens);
+});
+
+// TV: publica a triagem mais recente como chamada atual e as quatro últimas no histórico.
+app.get("/tv/chamada", (req, res) => {
+  const db = readDB();
+  const chamadas = db.triagens
+    .map(triagem => ({
+      id: triagem.id,
+      localTipo: "CONSULTÓRIO",
+      localNumero: 1,
+      paciente: triagem.nome || "Paciente",
+      createdAt: triagem.createdAt || triagem.id
+    }))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  res.set("Cache-Control", "no-store");
+  res.json({ chamada: chamadas[0] || null, historico: chamadas.slice(0, 4) });
 });
 
 // ALMOXARIFADO: listar medicamentos em estoque.
