@@ -34,6 +34,8 @@ function readDB() {
   // Older database files predate the warehouse feature.
   db.estoque = Array.isArray(db.estoque) ? db.estoque : [];
   db.entradas = Array.isArray(db.entradas) ? db.entradas : [];
+  db.pacientes = Array.isArray(db.pacientes) ? db.pacientes : [];
+  db.triagens = Array.isArray(db.triagens) ? db.triagens : [];
   return db;
 }
 
@@ -107,6 +109,11 @@ app.post("/atendimento", (req, res) => {
   db.pacientes.push(paciente);
   writeDB(db);
   res.json(paciente);
+});
+
+// LISTAR PACIENTES CADASTRADOS PARA A FILA DE TRIAGEM
+app.get("/pacientes", (req, res) => {
+  res.json(readDB().pacientes);
 });
 
 // TRIAGEM

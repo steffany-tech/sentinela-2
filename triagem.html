@@ -151,6 +151,11 @@
       transform: translateY(1px);
     }
 
+    button:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
     .btn-abrir-tv {
       flex: 0 0 auto;
       background: #17a2b8;
@@ -193,7 +198,8 @@
 
     #resultado.verde,
     #resultado.amarelo,
-    #resultado.vermelho {
+    #resultado.vermelho,
+    #resultado.erro {
       display: block;
     }
 
@@ -207,7 +213,8 @@
       background: #fff3cd;
     }
 
-    #resultado.vermelho {
+    #resultado.vermelho,
+    #resultado.erro {
       color: #721c24;
       background: #f8d7da;
     }
@@ -254,9 +261,9 @@
     <section class="paciente-fila">
       <h3>
         Pacientes Cadastrados no Atendimento
-        <span>Clique em "Chamar na TV" para chamar ao guichê</span>
+        <span>A lista é carregada do servidor de atendimento</span>
       </h3>
-      <div id="fila-pacientes">
+      <div id="fila-pacientes" aria-live="polite">
         <p style="color: #888; text-align: center;">Carregando...</p>
       </div>
       <button class="btn-atualizar" onclick="carregarPacientes()" aria-label="Atualizar fila de pacientes">🔁 Atualizar fila</button>
@@ -289,10 +296,55 @@
     </div>
 
     <div id="resultado" role="status" aria-live="polite"></div>
-    <button class="btn-salvar" onclick="salvar()">Salvar Triagem</button>
+    <button id="btn-salvar" class="btn-salvar" onclick="salvar()">Salvar Triagem</button>
   </div>
 
   <script>
+    function exibirMensagemFila(mensagem, erro = false) {
+      const fila = document.getElementById("fila-pacientes");
+      fila.replaceChildren();
+      const texto = document.createElement("p");
+      texto.style.cssText = "color: #888; text-align: center;";
+      texto.textContent = mensagem;
+      if (erro) texto.style.color = "#721c24";
+      fila.appendChild(texto);
+    }
+
+    async function carregarPacientes() {
+      exibirMensagemFila("Carregando pacientes...");
+      try {
+        const resposta = await fetch("/pacientes");
+        if (!resposta.ok) throw new Error("Falha na resposta do servidor");
+        const pacientes = await resposta.json();
+        const fila = document.getElementById("fila-pacientes");
+        fila.replaceChildren();
+
+        if (!Array.isArray(pacientes) || pacientes.length === 0) {
+          exibirMensagemFila("Nenhum paciente cadastrado no atendimento.");
+          return;
+        }
+
+        pacientes.forEach(paciente => {
+          const item = document.createElement("div");
+          item.className = "fila-item";
+          const informacoes = document.createElement("div");
+          const nome = document.createElement("strong");
+          nome.textContent = paciente.nome || "Paciente sem nome";
+          informacoes.appendChild(nome);
+          if (paciente.tipo) {
+            const tipo = document.createElement("small");
+            tipo.textContent = paciente.tipo;
+            informacoes.appendChild(tipo);
+          }
+          item.appendChild(informacoes);
+          fila.appendChild(item);
+        });
+      } catch (error) {
+        console.error("Erro ao carregar pacientes:", error);
+        exibirMensagemFila("Não foi possível carregar a fila. Verifique se o servidor está funcionando.", true);
+      }
+    }
+
     function classificarRisco(sintoma, temperatura) {
       const vermelhos = [
         "infarto",
@@ -309,76 +361,61 @@
         "falta_ar_moderada"
       ];
 
-      if (temperatura >= 39) {
-        return "vermelho";
-      }
-
-      if (vermelhos.includes(sintoma)) {
-        return "vermelho";
-      }
-
-      if (amarelos.includes(sintoma)) {
-        return "amarelo";
-      }
-
+      if (temperatura >= 39) return "vermelho";
+      if (vermelhos.includes(sintoma)) return "vermelho";
+      if (amarelos.includes(sintoma)) return "amarelo";
       return "verde";
     }
 
-    function salvar() {
-      const nome = document.getElementById("nome").value;
+    async function salvar() {
+      const nome = document.getElementById("nome").value.trim();
       const sintoma = document.getElementById("sintoma").value;
-      const temperatura = Number(document.getElementById("temp").value);
+      const temperaturaTexto = document.getElementById("temp").value;
+      const temperatura = Number(temperaturaTexto);
       const alergia = document.getElementById("alergia").value;
       const observacao = document.getElementById("observacao").value;
 
-      if (!nome.trim()) {
+      if (!nome) {
         alert("Digite o nome do paciente.");
         return;
       }
-
       if (!sintoma) {
         alert("Selecione um sintoma.");
         return;
       }
-
-      if (!document.getElementById("temp").value || !Number.isFinite(temperatura)) {
+      if (!temperaturaTexto || !Number.isFinite(temperatura)) {
         alert("Informe uma temperatura válida.");
         return;
       }
 
       const risco = classificarRisco(sintoma, temperatura);
+      const botaoSalvar = document.getElementById("btn-salvar");
+      botaoSalvar.disabled = true;
 
-      fetch("http://localhost:3000/triagem", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          nome,
-          sintoma,
-          temperatura,
-          alergia,
-          observacao,
-          risco
-        })
-      })
-        .then(r => {
-          if (!r.ok) {
-            throw new Error("Falha na resposta do servidor");
-          }
-          return r.json();
-        })
-        .then(() => {
-          const resultado = document.getElementById("resultado");
-          resultado.className = risco;
-          resultado.textContent = "Classificação: " + risco.toUpperCase();
-          alert("Triagem salva!");
-        })
-        .catch(error => {
-          console.error(error);
-          alert("Erro ao salvar a triagem. Verifique se o servidor está funcionando.");
+      try {
+        const resposta = await fetch("/triagem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nome, sintoma, temperatura, alergia, observacao, risco })
         });
+        if (!resposta.ok) throw new Error("Falha na resposta do servidor");
+
+        const resultado = document.getElementById("resultado");
+        resultado.className = risco;
+        resultado.textContent = "Classificação: " + risco.toUpperCase();
+        alert("Triagem salva!");
+        carregarPacientes();
+      } catch (error) {
+        console.error("Erro ao salvar triagem:", error);
+        const resultado = document.getElementById("resultado");
+        resultado.className = "erro";
+        resultado.textContent = "Não foi possível salvar. Verifique se o servidor está iniciado e tente novamente.";
+      } finally {
+        botaoSalvar.disabled = false;
+      }
     }
+
+    carregarPacientes();
   </script>
 </body>
 
