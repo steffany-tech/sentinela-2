@@ -16,6 +16,11 @@
       "tipo": "atendimento"
     },
     {
+      "usuario": "medicacoes",
+      "senha": "123",
+      "tipo":"medicacoes"
+    },
+    {
       "usuario": "admin",
       "senha": "123",
       "tipo": "admin"
