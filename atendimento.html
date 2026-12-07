@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendimento</title>
   <style>
     * {
       margin: 0;
@@ -14,22 +17,23 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      background-color: #e5e5e5;
+      padding: 20px;
+      background-color: #e8f3ec;
     }
 
     .container {
       width: 100%;
-      max-width: 420px;
+      max-width: 460px;
       padding: 35px;
       background-color: #ffffff;
       border-radius: 12px;
-      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 5px 20px rgba(27, 77, 50, 0.15);
     }
 
     h2 {
       text-align: center;
       margin-bottom: 25px;
-      color: #333333;
+      color: #245c3b;
       font-size: 28px;
     }
 
@@ -38,23 +42,28 @@
       width: 100%;
       padding: 13px;
       margin-bottom: 15px;
-      border: 1px solid #bdbdbd;
+      border: 1px solid #a9c8b3;
       border-radius: 7px;
-      background-color: #f8f8f8;
-      color: #333333;
+      background-color: #f5faf6;
+      color: #244333;
       font-size: 15px;
       outline: none;
     }
 
+    input::placeholder {
+      color: #698575;
+    }
+
     input:focus,
     select:focus {
-      border-color: #555555;
+      border-color: #398255;
       background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(57, 130, 85, 0.12);
     }
 
     input[type="file"] {
       cursor: pointer;
-      background-color: #eeeeee;
+      background-color: #edf5ef;
     }
 
     button {
@@ -62,59 +71,74 @@
       padding: 14px;
       border: none;
       border-radius: 7px;
-      background-color: #333333;
+      background-color: #2f7048;
       color: #ffffff;
       font-size: 16px;
       font-weight: bold;
       cursor: pointer;
-      transition: 0.3s;
+      transition: background-color 0.3s;
     }
 
     button:hover {
-      background-color: #555555;
+      background-color: #245c3b;
     }
 
     button:active {
-      background-color: #222222;
+      background-color: #1b472e;
     }
   </style>
 </head>
 
 <body>
+  <main class="container">
+    <h2>Atendimento</h2>
 
-<div class="container">
-  <h2>Atendimento</h2>
+    <input id="nome" name="nome" type="text" placeholder="Nome" autocomplete="name">
+    <input id="nomeMae" name="nomeMae" type="text" placeholder="Nome da mãe" autocomplete="off">
+    <input id="cpf" name="cpf" type="text" placeholder="CPF" autocomplete="off">
+    <input id="endereco" name="endereco" type="text" placeholder="Endereço" autocomplete="street-address">
+    <input id="telefone" name="telefone" type="tel" placeholder="Número de telefone" autocomplete="tel">
+    <input id="email" name="email" type="email" placeholder="Email" autocomplete="email">
 
-  <input id="nome" placeholder="Nome">
-  <input id="cpf" placeholder="CPF">
+    <select id="tipo" name="tipo">
+      <option value="Convenio">Convênio</option>
+      <option value="Particular">Particular</option>
+    </select>
 
-  <select id="tipo">
-    <option>Convenio</option>
-    <option>Particular</option>
-  </select>
+    <input type="file" id="foto" name="foto" aria-label="Foto">
 
-  <input type="file" id="foto">
+    <button type="button" onclick="cadastrar()">Cadastrar</button>
+  </main>
 
-  <button onclick="cadastrar()">Cadastrar</button>
-</div>
+  <script>
+    function cadastrar() {
+      const dados = {
+        nome: document.getElementById("nome").value,
+        nomeMae: document.getElementById("nomeMae").value,
+        cpf: document.getElementById("cpf").value,
+        endereco: document.getElementById("endereco").value,
+        telefone: document.getElementById("telefone").value,
+        email: document.getElementById("email").value,
+        tipo: document.getElementById("tipo").value
+      };
 
-<script>
-function cadastrar() {
-  fetch("http://localhost:3000/atendimento", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      nome: nome.value,
-      cpf: cpf.value,
-      tipo: tipo.value
-    })
-  });
-
-  alert("Paciente enviado para triagem");
-}
-</script>
-
+      fetch("http://localhost:3000/atendimento", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Não foi possível enviar os dados do paciente.");
+          }
+          alert("Paciente enviado para triagem");
+        })
+        .catch((error) => {
+          alert(error.message);
+        });
+    }
+  </script>
 </body>
 </html>
